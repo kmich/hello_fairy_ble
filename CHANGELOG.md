@@ -2,6 +2,11 @@
 
 > Generated with [aurora@aurora-smart-home (ha-integration-dev skill)](https://github.com/tonylofgren/aurora-smart-home)
 
+## 2.4.0
+
+- Add built-in microphone music to Studio for BSL78A curtains on firmware 4.5.1. Studio uses the firmware-specific command framing and verifies the settings the curtain reports. Physical testing on 4.5.1 is still pending. (#35)
+- Add per-curtain hidden edges for shortened or partly obscured curtains, contributed by @brjanicek. Studio fits designs, messages, and clocks inside the largest continuous visible area. The clock keeps all four digits on 17- and 18-column layouts. (#36)
+
 ## 2.3.0
 
 - Restore saved curtain layouts in Studio even when a light has yet to report its type. Edit and preview while identification runs, then remove unread curtains or identify them to send a design.
