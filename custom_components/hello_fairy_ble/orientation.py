@@ -38,14 +38,35 @@ def validate_orientation(value: dict | None = None) -> dict:
     return result
 
 
+def _visible_bounds(correction: dict) -> tuple[int, int, int, int]:
+    """Return the inclusive start and exclusive end of the visible columns and rows."""
+    return (
+        correction.get("hide_left", 0),
+        correction.get("hide_top", 0),
+        20 - correction.get("hide_right", 0),
+        20 - correction.get("hide_bottom", 0),
+    )
+
+
 def visible_area(orientations: list[dict | None]) -> tuple[int, int, int, int]:
-    """Return (x, y, width, height) of what can be seen on curtains placed left to right."""
-    corrections = [validate_orientation(o) for o in orientations] or [validate_orientation()]
-    left = corrections[0].get("hide_left", 0)
-    right = len(corrections) * 20 - corrections[-1].get("hide_right", 0)
-    top = max(c.get("hide_top", 0) for c in corrections)
-    bottom = 20 - max(c.get("hide_bottom", 0) for c in corrections)
-    return left, top, right - left, max(1, bottom - top)
+    """Fit the largest rectangle of visible LEDs, favoring the leftmost on ties."""
+    tiles = [_visible_bounds(validate_orientation(o)) for o in orientations] or [(0, 0, 20, 20)]
+    best = (0, 0, 0, 0)
+    for start, (left, top, right, bottom) in enumerate(tiles):
+        x = start * 20 + left
+        for end in range(start, len(tiles)):
+            if end > start:
+                next_left, next_top, next_right, next_bottom = tiles[end]
+                if right != 20 or next_left != 0:
+                    break
+                top, bottom = max(top, next_top), min(bottom, next_bottom)
+                if top >= bottom:
+                    break
+                right = next_right
+            width, height = end * 20 + right - x, bottom - top
+            if width * height > best[2] * best[3]:
+                best = (x, top, width, height)
+    return best
 
 
 def transform_frame(frame: list[int], orientation: dict | None = None) -> list[int]:
@@ -56,11 +77,11 @@ def transform_frame(frame: list[int], orientation: dict | None = None) -> list[i
         validate_color_byte(color)
     correction = validate_orientation(orientation)
     turns = correction["rotation"] // 90
-    x0, y0, width, height = visible_area([correction])
+    left, top, right, bottom = _visible_bounds(correction)
     result = [254] * PIXEL_COUNT
     for i, color in enumerate(frame):
         x, y = i % 20, i // 20
-        if not (x0 <= x < x0 + width and y0 <= y < y0 + height):
+        if not (left <= x < right and top <= y < bottom):
             continue  # hidden LEDs stay off
         for _ in range(turns):
             x, y = 19 - y, x

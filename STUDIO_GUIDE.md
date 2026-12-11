@@ -64,10 +64,10 @@ The device still receives a full 20 × 20 frame. Studio then:
 - shades the hidden cells on the canvas, outlines the visible area and shows its size in the header badge (for example `1 curtain · 20 × 20 · 18 × 14 visible`);
 - selects **Visible area** as the work area, so drawing, patterns and pixel text stay inside it;
 - fits chosen images into the visible area instead of the whole 20 × 20 canvas;
-- centers messages and the clock in the visible area;
+- centers messages and the clock in the visible area. The clock needs at least 17 visible columns and five rows. On short layouts, Studio can put a message icon and its text on separate pages;
 - sends hidden LEDs as off.
 
-With several curtains, the visible area spans from the first curtain's left edge to the last curtain's right edge and uses the largest top and bottom values. Zero hidden edges keep the previous behavior and are not stored.
+With several curtains, Studio uses the largest rectangle of visible LEDs for fitting images, messages and the clock. A hidden column between curtains or a lack of overlapping visible rows can limit this rectangle to one curtain. Set all edges to zero to use the full canvas.
 
 ## Estimated movement preview
 

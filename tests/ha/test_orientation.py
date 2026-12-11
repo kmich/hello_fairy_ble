@@ -90,3 +90,6 @@ def test_visible_area_across_curtains():
         35,
         13,
     )
+    assert visible_area([{"hide_right": 2}, None]) == (20, 0, 20, 20)
+    assert visible_area([{"hide_bottom": 12}, {"hide_top": 12}]) == (0, 0, 20, 8)
+    assert visible_area([None, {"hide_right": 5}, None]) == (0, 0, 35, 20)

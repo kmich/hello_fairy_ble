@@ -16,16 +16,34 @@ function hidden(orientation = {}) {
   return h;
 }
 
-/** Visible {x, y, width, height} of curtains placed left to right. */
+function visibleBounds(orientation) {
+  const h = hidden(orientation);
+  return [h.hide_left, h.hide_top, 20 - h.hide_right, 20 - h.hide_bottom];
+}
+
+/** Largest rectangle of visible LEDs, favoring the leftmost on ties. */
 export function visibleArea(orientations = [{}]) {
-  const list = (orientations.length ? orientations : [{}]).map((o) =>
-    hidden(o || {}),
-  );
-  const x = list[0].hide_left,
-    y = Math.max(...list.map((h) => h.hide_top)),
-    right = list.length * 20 - list[list.length - 1].hide_right,
-    bottom = 20 - Math.max(...list.map((h) => h.hide_bottom));
-  return { x, y, width: right - x, height: Math.max(1, bottom - y) };
+  const tiles = orientations.length ? orientations : [{}];
+  const bounds = tiles.map((o) => visibleBounds(o ?? {}));
+  let best = { x: 0, y: 0, width: 0, height: 0 };
+  bounds.forEach(([left, top, right, bottom], start) => {
+    const x = start * 20 + left;
+    for (let end = start; end < bounds.length; end++) {
+      if (end > start) {
+        const [nextLeft, nextTop, nextRight, nextBottom] = bounds[end];
+        if (right !== 20 || nextLeft !== 0) break;
+        top = Math.max(top, nextTop);
+        bottom = Math.min(bottom, nextBottom);
+        if (top >= bottom) break;
+        right = nextRight;
+      }
+      const width = end * 20 + right - x,
+        height = bottom - top;
+      if (width * height > best.width * best.height)
+        best = { x, y: top, width, height };
+    }
+  });
+  return best;
 }
 
 export function transformCurtain(frame, orientation = {}) {
@@ -38,19 +56,12 @@ export function transformCurtain(frame, orientation = {}) {
     typeof flip_v !== "boolean"
   )
     throw new Error("Invalid curtain orientation.");
-  const view = visibleArea([orientation]);
+  const [left, top, right, bottom] = visibleBounds(orientation);
   const result = Array(400).fill(254);
   frame.forEach((color, i) => {
     let x = i % 20,
       y = Math.floor(i / 20);
-    // Hidden LEDs stay off.
-    if (
-      x < view.x ||
-      y < view.y ||
-      x >= view.x + view.width ||
-      y >= view.y + view.height
-    )
-      return;
+    if (x < left || x >= right || y < top || y >= bottom) return;
     for (let t = 0; t < rotation / 90; t++) [x, y] = [19 - y, x];
     if (flip_h) x = 19 - x;
     if (flip_v) y = 19 - y;

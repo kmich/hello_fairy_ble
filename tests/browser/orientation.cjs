@@ -226,12 +226,22 @@ async function check(name, fn) {
     async () => {
       const area = await page.evaluate(async () => {
         const { visibleArea } = await import("/orientation.js");
-        return visibleArea([
-          { hide_left: 2, hide_top: 1 },
-          { hide_right: 3, hide_bottom: 6 },
-        ]);
+        return [
+          visibleArea([
+            { hide_left: 2, hide_top: 1 },
+            { hide_right: 3, hide_bottom: 6 },
+          ]),
+          visibleArea([{ hide_right: 2 }, {}]),
+          visibleArea([{ hide_bottom: 12 }, { hide_top: 12 }]),
+          visibleArea([{}, { hide_right: 5 }, {}]),
+        ];
       });
-      assert.deepEqual(area, { x: 2, y: 1, width: 35, height: 13 });
+      assert.deepEqual(area, [
+        { x: 2, y: 1, width: 35, height: 13 },
+        { x: 20, y: 0, width: 20, height: 20 },
+        { x: 0, y: 0, width: 20, height: 8 },
+        { x: 0, y: 0, width: 35, height: 20 },
+      ]);
     },
   );
   assert.deepEqual(errors, []);

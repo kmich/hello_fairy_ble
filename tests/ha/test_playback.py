@@ -227,6 +227,26 @@ def test_rendering_centers_in_visible_area():
     with pytest.raises(ValueError):
         render_pages("HI", 20, area=(4, 0, 18, 14))
 
+    area = (2, 1, 18, 8)
+    assert render_pages("HI", icon="heart", area=area) == [
+        *render_pages("", icon="heart", area=area),
+        *render_pages("HI", area=area),
+    ]
+    with pytest.raises(ValueError, match="visible area is too small"):
+        render_pages("HI", area=(0, 0, 18, 4))
+
+
+def test_clock_keeps_all_four_digits_on_shortened_curtain():
+    area = (2, 0, 18, 14)
+    now = datetime(2026, 1, 1, 12, 34)
+    frame = render_clock(now, area=area)
+    different_minute = render_clock(now.replace(minute=35), area=area)
+    assert frame != different_minute
+    assert all(2 <= i % 20 < 19 and 4 <= i // 20 <= 8 for i, p in enumerate(frame) if p != 254)
+    assert any(frame[row * 20 + 10] == 0 for row in (5, 7))  # narrow colon
+    with pytest.raises(ValueError, match="at least 17 columns by 5 rows"):
+        render_clock(now, area=(2, 0, 16, 14))
+
 
 async def test_clock_fits_hidden_edges(library):
     c = curtain(library.hass)
